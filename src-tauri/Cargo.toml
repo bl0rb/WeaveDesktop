@@ -12,9 +12,12 @@ base64 = "0.23"
 futures-util = "0.3"
 keyring = { version = "3", features = ["apple-native", "windows-native"] }
 rand = "0.8"
-# Default features: the OS TLS stack and certificate store (corporate CAs) and, on macOS,
-# the system proxy settings; Windows proxy settings are read from the registry anyway.
-reqwest = { version = "0.12", features = ["json", "stream"] }
+# native-tls is chosen deliberately instead of the rustls/aws-lc default of 0.13: the OS TLS
+# stack (Schannel on Windows, Security.framework on macOS) and the OS certificate store, so
+# corporate CAs work, and on macOS the system proxy settings. The other features (charset,
+# http2, system-proxy) are the former 0.12 defaults; Windows proxy settings are read from the
+# registry anyway.
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "charset", "http2", "system-proxy", "json", "stream"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
