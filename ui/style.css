@@ -52,23 +52,9 @@ body {
 
 svg.icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
 
-/* Buttons */
-button, select, input, textarea { font: inherit; color: inherit; }
-button {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 10px; min-height: 26px;
-  border: 1px solid var(--border); border-radius: 6px;
-  background: var(--button); cursor: pointer;
-}
-button:hover:not(:disabled) { background: var(--button-hover); }
-button:disabled { opacity: 0.45; cursor: default; }
-button.primary { background: var(--accent); border-color: transparent; color: var(--ui-on-accent); }
-button.primary:hover:not(:disabled) { background: var(--ui-accent-hover); }
-button.danger { color: var(--red); }
-button.link { border: none; background: none; padding: 0; min-height: 0; color: var(--accent); }
-button.link:hover:not(:disabled) { background: none; text-decoration: underline; }
-button.icon-only { padding: 4px 6px; }
-button.plain { border: none; background: none; padding: 2px; min-height: 0; }
+/* Buttons: Aussehen und Höhe kommen vollständig aus dem Kit (ui-btn ui-btn-sm + Variante). */
+select, input, textarea { font: inherit; color: inherit; }
+.ui-btn.danger { color: var(--red); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 input[type=text], input[type=password], input:not([type]), select, textarea {
@@ -208,7 +194,7 @@ body.panel-body { height: 100vh; overflow: hidden; margin: 0; background: var(--
 .panel-tools { display: flex; align-items: center; gap: 8px; padding: 6px 14px 10px; border-bottom: 1px solid var(--border); }
 .panel-tools select { min-width: 0; flex: 1; border-radius: 8px; }
 .segmented { display: inline-flex; flex: none; padding: 2px; gap: 2px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); }
-.segmented button { border: none; border-radius: 6px; min-height: 24px; padding: 2px 12px; background: transparent; color: var(--muted); }
+.segmented button { border: none; border-radius: 6px; color: var(--muted); }
 .segmented button:hover:not(:disabled) { background: transparent; color: var(--text); }
 .segmented button[aria-pressed="true"], .segmented button[aria-pressed="true"]:hover { background: var(--surface); color: var(--text); box-shadow: var(--ui-shadow-1); }
 .content { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; -webkit-user-select: text; user-select: text; cursor: auto; }
@@ -217,7 +203,7 @@ body.panel-body { height: 100vh; overflow: hidden; margin: 0; background: var(--
 .composer-box:focus-within { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
 .composer-box textarea { flex: 1; border: none; background: transparent; resize: none; min-height: 28px; max-height: 120px; padding: 5px 0; font-family: inherit; font-size: 14px; }
 .composer-box textarea:focus-visible { outline: none; }
-.composer-box button { width: 32px; height: 32px; min-height: 32px; padding: 0; justify-content: center; border-radius: 8px; flex: none; }
+.composer-box button { flex: none; }
 
 .msg-user { align-self: flex-end; max-width: 85%; background: var(--accent-soft); border-radius: 10px 10px 2px 10px; padding: 6px 10px; white-space: pre-wrap; }
 .msg-answer { display: flex; flex-direction: column; gap: 6px; }
@@ -238,7 +224,7 @@ body.panel-body { height: 100vh; overflow: hidden; margin: 0; background: var(--
 .status-line { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
 .sources { display: flex; flex-wrap: wrap; gap: 4px; }
 .source { font-size: 11px; border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; background: var(--surface-2); color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-button.source { min-height: 0; color: var(--accent); }
+button.source { color: var(--accent); }
 .source-kind { font-weight: 600; color: var(--accent); margin-right: 4px; }
 .options { display: flex; flex-direction: column; gap: 4px; }
 /* Citations (citations.js): [N] badges, the passages they back, and the
@@ -254,7 +240,7 @@ button.source { min-height: 0; color: var(--accent); }
 .source:hover, .source:focus-visible { border-color: var(--space, var(--accent)); }
 .source-ref { font-weight: 700; color: var(--space, var(--accent)); margin-right: 4px; }
 @media (prefers-reduced-motion: reduce) { .cite-passage { transition: none; } }
-.options button { justify-content: flex-start; text-align: left; }
+.options button { justify-content: flex-start; text-align: left; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
 .hit { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; background: var(--surface-2); }
 .hit-head { display: flex; align-items: baseline; gap: 6px; }
@@ -275,12 +261,10 @@ body.quick { margin: 0; overflow: hidden; }
 .quick-bar textarea { flex: 1; border: none; background: transparent; font-family: inherit; font-size: 16px; resize: none; min-height: 26px; max-height: 140px; padding: 3px 0; }
 .quick-bar textarea:focus-visible { outline: none; }
 .quick-bar select { border: none; background: transparent; color: var(--muted); max-width: 170px; min-height: 0; font-size: 14px; }
-.quick-send { width: 38px; height: 38px; min-height: 38px; justify-content: center; border-radius: 9px; flex: none; }
-.quick-send svg.icon { width: 18px; height: 18px; }
+.quick-send { flex: none; }
 .grip { display: flex; flex: none; margin: 0 -6px 0 -10px; padding: 4px 0; color: var(--muted); opacity: .5; cursor: grab; }
 .grip:hover { opacity: 1; }
 .grip svg.icon { width: 16px; height: 16px; pointer-events: none; fill: currentColor; stroke: none; }
-.quick-bar .segmented button { padding: 2px 10px; font-size: 13px; }
 .mode-hint { padding: 9px 18px 11px; border-top: 1px solid var(--border); background: var(--surface-2); color: var(--muted); font-size: 12px; line-height: 1.45; }
 .mode-hint strong { color: var(--text); font-weight: 600; }
 .quick-note { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface-2); }

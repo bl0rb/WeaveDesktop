@@ -73,8 +73,8 @@ function renderSetupProposal() {
     h('code', { class: 'mono selectable' }, state.setup_server),
     h('div', { class: 'actions' },
       h('span', { class: 'spacer' }),
-      h('button', { onclick: () => resolveSetup(false) }, ignored ? t('Schließen') : t('Ablehnen')),
-      !ignored && h('button', { class: 'primary', onclick: () => resolveSetup(true) }, t('Übernehmen'))));
+      h('button', { class: 'ui-btn ui-btn-sm ui-btn-ghost', onclick: () => resolveSetup(false) }, ignored ? t('Schließen') : t('Ablehnen')),
+      !ignored && h('button', { class: 'ui-btn ui-btn-sm ui-btn-primary primary', onclick: () => resolveSetup(true) }, t('Übernehmen'))));
 }
 
 function field(label, control, note) {
@@ -87,13 +87,13 @@ function renderAbout() {
   else if (update.installing) status = [spinner(), t('Update wird installiert – Weave startet danach neu …')];
   else if (update.checking) status = [spinner(), t('Suche nach Updates …')];
   else if (update.available) status = [h('span', { class: 'accent' }, t('Version %@ ist verfügbar.', update.available)),
-    h('button', { class: 'primary', onclick: () => invoke('install_update').catch(() => {}) }, t('Jetzt installieren'))];
+    h('button', { class: 'ui-btn ui-btn-sm ui-btn-primary primary', onclick: () => invoke('install_update').catch(() => {}) }, t('Jetzt installieren'))];
   else if (update.checked && !update.error) status = h('span', { class: 'green' }, icon('check'), ' ', t('Weave ist aktuell.'));
   return h('section', { class: 'card' },
     h('div', { class: 'card-head' }, h('h2', null, t('Über Weave'), managedBadge(!update.enabled))),
     field(t('Version'), h('span', { class: 'mono selectable' }, state.version)),
     h('div', { class: 'actions' },
-      update.enabled && h('button', { disabled: update.checking || update.installing, onclick: () => invoke('check_for_updates') }, t('Nach Updates suchen')),
+      update.enabled && h('button', { class: 'ui-btn ui-btn-sm ui-btn-outline', disabled: update.checking || update.installing, onclick: () => invoke('check_for_updates') }, t('Nach Updates suchen')),
       status),
     update.notes && update.available && h('div', { class: 'section-note selectable' }, update.notes),
     update.error && h('div', { class: 'error-text' }, update.error));
@@ -112,7 +112,7 @@ function render() {
         oninput: (e) => { form.server_url = e.target.value; check = null; } }),
       t('Öffentliche Adresse von weave-api – dieselbe, auf die der Browser bei der Chat-Anmeldung weiterleitet (ohne /v1).')),
     h('div', { class: 'actions' },
-      h('button', { onclick: testConnection, disabled: check?.checking }, t('Verbindung testen')),
+      h('button', { class: 'ui-btn ui-btn-sm ui-btn-outline', onclick: testConnection, disabled: check?.checking }, t('Verbindung testen')),
       check?.checking && spinner(),
       check?.ok && h('span', { class: 'green' }, icon('check'), ' ', t('Erreichbar')),
       check?.error && h('span', { class: 'error-text' }, check.error)));
@@ -123,13 +123,13 @@ function render() {
       ? h('div', { class: 'actions' },
         h('span', { class: 'chip ok' }, icon('user'), h('span', null, state.username ? t('Angemeldet als %@', state.username) : t('Angemeldet'))),
         h('span', { class: 'spacer' }),
-        h('button', { class: 'danger', onclick: () => invoke('sign_out') }, t('Abmelden')))
+        h('button', { class: 'ui-btn ui-btn-sm ui-btn-outline danger', onclick: () => invoke('sign_out') }, t('Abmelden')))
       : h('div', { class: 'actions' },
         h('span', { class: 'chip missing' }, icon('warning'), h('span', null, t('Nicht angemeldet'))),
         h('span', { class: 'spacer' }),
         state.login_pending
-          ? [spinner(), t('Anmeldung im Browser läuft …'), h('button', { onclick: () => invoke('cancel_sign_in') }, t('Abbrechen'))]
-          : h('button', { class: 'primary', onclick: signIn, disabled: !state.server_url }, t('Anmelden'))),
+          ? [spinner(), t('Anmeldung im Browser läuft …'), h('button', { class: 'ui-btn ui-btn-sm ui-btn-ghost', onclick: () => invoke('cancel_sign_in') }, t('Abbrechen'))]
+          : h('button', { class: 'ui-btn ui-btn-sm ui-btn-primary primary', onclick: signIn, disabled: !state.server_url }, t('Anmelden'))),
     accountError && h('div', { class: 'error-text' }, accountError));
 
   const agentOptions = bots?.length
@@ -150,7 +150,7 @@ function render() {
     h('span', { class: 'spacer' }),
     saveResult?.ok && h('span', { class: 'green' }, t('Gespeichert')),
     saveResult?.error && h('span', { class: 'error-text' }, saveResult.error),
-    h('button', { class: 'primary', onclick: save }, t('Speichern')));
+    h('button', { class: 'ui-btn ui-btn-sm ui-btn-primary primary', onclick: save }, t('Speichern')));
 
   document.getElementById('main').replaceChildren(renderSetupProposal(), server, account, usage, actions, renderAbout());
 }

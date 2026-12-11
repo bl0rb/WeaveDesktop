@@ -34,7 +34,7 @@ const setMode = (value) => { if (mode !== value) { mode = value; render(); } };
 /** Fragen | Suchen -- the explanation of each sits in its tooltip and below the bar. */
 const modeSwitch = () => h('div', { class: 'segmented', role: 'group', 'aria-label': t('Modus') },
   [['ask', t('Fragen'), ASK_INFO], ['search', t('Suchen'), SEARCH_INFO]].map(([value, label, info]) =>
-    h('button', { 'aria-pressed': String(mode === value), title: t(info), onclick: () => setMode(value) }, label)));
+    h('button', { class: 'ui-btn ui-btn-sm ui-btn-ghost', 'aria-pressed': String(mode === value), title: t(info), onclick: () => setMode(value) }, label)));
 wireLinks(panel);
 
 async function refresh(reloadLists = false) {
@@ -171,7 +171,7 @@ function sourceChip(source, refs, color, text) {
     onmouseenter: on, onmouseleave: off, onfocus: on, onblur: off,
   };
   return source.source_url
-    ? h('button', { ...props, onclick: () => invoke('open_url', { url: source.source_url }) }, ...content)
+    ? h('button', { ...props, class: 'ui-btn ui-btn-sm ui-btn-ghost ' + props.class, onclick: () => invoke('open_url', { url: source.source_url }) }, ...content)
     : h('span', { ...props, tabindex: refs.length > 0 ? '0' : null }, ...content);
 }
 
@@ -216,7 +216,7 @@ function renderAnswer(message) {
     message.status && h('div', { class: 'status-line' }, h('span', { class: 'shimmer-text' }, message.status)),
     message.text && text,
     message.options.length > 0 && message.done && h('div', { class: 'options' },
-      message.options.map((option) => h('button', { onclick: () => submit(option.message) }, option.label))),
+      message.options.map((option) => h('button', { class: 'ui-btn ui-btn-sm ui-btn-ghost', title: option.label, onclick: () => submit(option.message) }, option.label))),
     message.done && mixed && h('div', { class: 'answer-spaces', 'aria-label': t('Wissensräume') },
       spaces.map((space) => h('span', { style: spaceStyle(space.color) }, dot(space), spaceName(space.collection)))),
     message.done && notices.length > 0 && h('div', { class: 'answer-notice', role: 'note', 'aria-label': t('Kennzeichnung der Antwort') },
@@ -276,7 +276,7 @@ function renderMessages(previousScrollTop) {
         weaveLogo(welcomeMotion, '', 'finite', { onCycle: cycleMotion }),
         h('h2', null, t('Was möchten Sie wissen?')),
         h('p', null, t(ASK_INFO)),
-        state.chat_url && h('button', { class: 'link', onclick: openWeb }, icon('external'), t('Frühere Fragen im Web')))]));
+        state.chat_url && h('button', { class: 'ui-btn ui-btn-sm ui-btn-ghost', onclick: openWeb }, icon('external'), t('Frühere Fragen im Web')))]));
   }
   content.scrollTop = scrollTop;
   // Like the web chat: a new question moves up to the top (as far as the
@@ -298,13 +298,13 @@ function openWeb() {
 }
 
 const webButton = () => state.chat_url && h('button', {
-  class: 'icon-only plain',
+  class: 'ui-btn ui-btn-sm ui-btn-ghost ui-btn-icon',
   title: conversationId ? t('Im Web öffnen') : t('Frühere Fragen im Web'),
   'aria-label': conversationId ? t('Im Web öffnen') : t('Frühere Fragen im Web'),
   onclick: openWeb,
 }, icon('external'));
 
-const clearButton = () => h('button', { class: 'icon-only plain', title: t('Verlauf leeren'), 'aria-label': t('Verlauf leeren'), onclick: newConversation }, icon('trash'));
+const clearButton = () => h('button', { class: 'ui-btn ui-btn-sm ui-btn-ghost ui-btn-icon', title: t('Verlauf leeren'), 'aria-label': t('Verlauf leeren'), onclick: newConversation }, icon('trash'));
 
 function renderSearch(content) {
   if (!searchView) {
@@ -327,7 +327,7 @@ function renderSearch(content) {
       content.append(h('div', { class: 'hit appear' },
         h('div', { class: 'hit-head' },
           h('span', { class: 'hit-title', title: hit.source.document }, hit.source.document),
-          hit.source.source_url && h('button', { class: 'link', onclick: () => invoke('open_url', { url: hit.source.source_url }) }, icon('external'), t('Öffnen'))),
+          hit.source.source_url && h('button', { class: 'ui-btn ui-btn-sm ui-btn-ghost', onclick: () => invoke('open_url', { url: hit.source.source_url }) }, icon('external'), t('Öffnen'))),
         meta && h('div', { class: 'muted small' }, meta),
         h('div', { class: 'hit-text' }, hit.text)));
     }
@@ -340,17 +340,17 @@ function renderSignedOut() {
       h('img', { src: 'weave.svg', alt: '' }),
       h('h2', null, t('Weave einrichten')),
       h('p', null, t('Tragen Sie die Adresse Ihres Weave-Servers ein.')),
-      h('button', { class: 'primary', onclick: () => invoke('open_settings') }, t('Einstellungen öffnen')));
+      h('button', { class: 'ui-btn ui-btn-sm ui-btn-primary primary', onclick: () => invoke('open_settings') }, t('Einstellungen öffnen')));
   }
   return h('div', { class: 'empty compact' },
     h('img', { src: 'weave.svg', alt: '' }),
     h('h2', null, t('Bei Weave anmelden')),
     h('p', null, t('Die Anmeldung läuft über das SSO Ihrer Organisation im Browser.')),
     state.login_pending
-      ? h('div', { class: 'line' }, spinner(), t('Anmeldung im Browser läuft …'), h('button', { onclick: () => invoke('cancel_sign_in') }, t('Abbrechen')))
-      : h('button', { class: 'primary', onclick: signIn }, t('Anmelden')),
+      ? h('div', { class: 'line' }, spinner(), t('Anmeldung im Browser läuft …'), h('button', { class: 'ui-btn ui-btn-sm ui-btn-ghost', onclick: () => invoke('cancel_sign_in') }, t('Abbrechen')))
+      : h('button', { class: 'ui-btn ui-btn-sm ui-btn-primary primary', onclick: signIn }, t('Anmelden')),
     loginError && h('div', { class: 'error-text' }, loginError),
-    h('button', { class: 'link', onclick: () => invoke('open_settings') }, t('Einstellungen')));
+    h('button', { class: 'ui-btn ui-btn-sm ui-btn-ghost', onclick: () => invoke('open_settings') }, t('Einstellungen')));
 }
 
 async function signIn() {
@@ -404,21 +404,21 @@ function renderQuick() {
     state.signed_in && mode === 'ask' && webButton(),
     state.signed_in && mode === 'ask' && messages.length > 0 && clearButton(),
     streaming
-      ? h('button', { class: 'quick-send', onclick: stop, title: t('Stopp') }, icon('stop'))
-      : h('button', { class: 'primary quick-send', title: t('Senden'), disabled: !state.signed_in || (mode === 'ask' && !agent), onclick: () => submit(input.value) }, icon('arrowUp')));
+      ? h('button', { class: 'ui-btn ui-btn-sm ui-btn-ghost ui-btn-icon quick-send', onclick: stop, title: t('Stopp'), 'aria-label': t('Stopp') }, icon('stop'))
+      : h('button', { class: 'ui-btn ui-btn-sm ui-btn-primary ui-btn-icon primary quick-send', title: t('Senden'), 'aria-label': t('Senden'), disabled: !state.signed_in || (mode === 'ask' && !agent), onclick: () => submit(input.value) }, icon('arrowUp')));
 
   const parts = [bar];
   if (!state.signed_in) {
     parts.push(!state.server_url
       ? quickNote(t('Weave einrichten'), t('Tragen Sie die Adresse Ihres Weave-Servers ein.'),
-        h('button', { onclick: () => invoke('open_settings') }, t('Einstellungen öffnen')))
+        h('button', { class: 'ui-btn ui-btn-sm ui-btn-outline', onclick: () => invoke('open_settings') }, t('Einstellungen öffnen')))
       : quickNote(t('Bei Weave anmelden'), loginError ?? t('Die Anmeldung läuft über das SSO Ihrer Organisation im Browser.'),
         state.login_pending
-          ? [spinner(), h('button', { onclick: () => invoke('cancel_sign_in') }, t('Abbrechen'))]
-          : [h('button', { class: 'primary', onclick: signIn }, t('Anmelden')), h('button', { onclick: () => invoke('open_settings') }, t('Einstellungen'))]));
+          ? [spinner(), h('button', { class: 'ui-btn ui-btn-sm ui-btn-ghost', onclick: () => invoke('cancel_sign_in') }, t('Abbrechen'))]
+          : [h('button', { class: 'ui-btn ui-btn-sm ui-btn-primary primary', onclick: signIn }, t('Anmelden')), h('button', { class: 'ui-btn ui-btn-sm ui-btn-outline', onclick: () => invoke('open_settings') }, t('Einstellungen'))]));
   } else if (update?.available) {
     parts.push(quickNote(t('Version %@ ist verfügbar.', update.available), update.installing ? t('Update wird installiert – Weave startet danach neu …') : null,
-      !update.installing && h('button', { onclick: () => invoke('install_update').catch(() => {}) }, t('Jetzt installieren'))));
+      !update.installing && h('button', { class: 'ui-btn ui-btn-sm ui-btn-outline', onclick: () => invoke('install_update').catch(() => {}) }, t('Jetzt installieren'))));
   }
   // Until there is something to show, say what the chosen mode does.
   if (state.signed_in && (mode === 'ask' ? !messages.length : !searchView)) {
@@ -438,7 +438,7 @@ function renderQuick() {
 function render() {
   if (!state) return;
   if (QUICK) return renderQuick();
-  const settingsButton = h('button', { class: 'icon-only plain', title: t('Einstellungen'), 'aria-label': t('Einstellungen'), onclick: () => invoke('open_settings') }, icon('gear'));
+  const settingsButton = h('button', { class: 'ui-btn ui-btn-sm ui-btn-ghost ui-btn-icon', title: t('Einstellungen'), 'aria-label': t('Einstellungen'), onclick: () => invoke('open_settings') }, icon('gear'));
   if (!state.signed_in) {
     panel.replaceChildren(
       h('header', { class: 'panel-head' }, logo(), h('strong', null, 'Weave'), h('span', { class: 'spacer' }), settingsButton),
@@ -467,7 +467,7 @@ function render() {
   const updateBanner = update?.available && h('div', { class: 'update-banner' },
     update.installing ? [spinner(), t('Update wird installiert – Weave startet danach neu …')]
       : [h('span', null, t('Version %@ ist verfügbar.', update.available)),
-        h('button', { class: 'link', onclick: () => invoke('install_update').catch(() => {}) }, t('Jetzt installieren'))]);
+        h('button', { class: 'ui-btn ui-btn-sm ui-btn-ghost', onclick: () => invoke('install_update').catch(() => {}) }, t('Jetzt installieren'))]);
   const input = h('textarea', {
     rows: 1,
     placeholder: mode === 'ask' ? t('Frage an Weave …') : t('In Weave suchen …'),
@@ -478,8 +478,8 @@ function render() {
     },
   });
   const sendButton = streaming
-    ? h('button', { onclick: stop, title: t('Stopp') }, icon('stop'))
-    : h('button', { class: 'primary', title: t('Senden'), disabled: mode === 'ask' && !agent, onclick: () => submit(input.value) }, icon(mode === 'ask' ? 'arrowUp' : 'search'));
+    ? h('button', { class: 'ui-btn ui-btn-sm ui-btn-ghost ui-btn-icon', onclick: stop, title: t('Stopp'), 'aria-label': t('Stopp') }, icon('stop'))
+    : h('button', { class: 'ui-btn ui-btn-sm ui-btn-primary ui-btn-icon primary', title: t('Senden'), 'aria-label': t('Senden'), disabled: mode === 'ask' && !agent, onclick: () => submit(input.value) }, icon(mode === 'ask' ? 'arrowUp' : 'search'));
 
   panel.replaceChildren(head, updateBanner || '', tools, content,
     h('footer', { class: 'composer' }, h('div', { class: 'composer-box' }, input, sendButton)));
