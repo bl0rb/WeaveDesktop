@@ -405,7 +405,7 @@ function renderQuick() {
     state.signed_in && mode === 'ask' && messages.length > 0 && clearButton(),
     streaming
       ? h('button', { class: 'ui-btn ui-btn-sm ui-btn-ghost ui-btn-icon quick-send', onclick: stop, title: t('Stopp'), 'aria-label': t('Stopp') }, icon('stop'))
-      : h('button', { class: 'ui-btn ui-btn-sm ui-btn-primary ui-btn-icon primary quick-send', title: t('Senden'), 'aria-label': t('Senden'), disabled: !state.signed_in || (mode === 'ask' && !agent), onclick: () => submit(input.value) }, icon('arrowUp')));
+      : h('button', { class: `ui-btn ui-btn-sm ${state.signed_in ? 'ui-btn-primary' : 'ui-btn-outline'} ui-btn-icon primary quick-send`, title: t('Senden'), 'aria-label': t('Senden'), disabled: !state.signed_in || (mode === 'ask' && !agent), onclick: () => submit(input.value) }, icon('arrowUp')));
 
   const parts = [bar];
   if (!state.signed_in) {
