@@ -269,6 +269,7 @@ button.source { min-height: 0; color: var(--accent); }
 .space-dot { display: inline-block; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--space, var(--accent)); margin-right: 4px; vertical-align: middle; }
 .answer-spaces { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; color: var(--muted); }
 .source.mixed { border-left: 3px solid var(--space); }
+.source.uncited { border-style: dashed; }
 .source:hover, .source:focus-visible { border-color: var(--space, var(--accent)); }
 .source-ref { font-weight: 700; color: var(--space, var(--accent)); margin-right: 4px; }
 @media (prefers-reduced-motion: reduce) { .cite-passage { transition: none; } }

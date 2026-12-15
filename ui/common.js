@@ -1,4 +1,6 @@
 // Shared UI helpers for the tray panel and the settings window. No framework, no build step.
+import { answerText, progressText } from './server-texts.js';
+
 export const { invoke, Channel } = window.__TAURI__.core;
 export const { listen } = window.__TAURI__.event;
 
@@ -34,6 +36,7 @@ const EN = {
   'Öffnen': 'Open',
   'S. %@': 'p. %@',
   'Quellen': 'Sources',
+  'Durchsucht, nicht zitiert': 'Searched, not cited',
   'Kennzeichnung der Antwort': 'Answer flag',
   'Wissensräume': 'Knowledge spaces',
   'ohne Wissensraum': 'no knowledge space',
@@ -88,7 +91,7 @@ export function t(key, ...args) {
   return text.replace(/%@/g, () => (i < args.length ? String(args[i++]) : '%@'));
 }
 
-/** German texts of the app's Rust side and of Weave-Runtime, with their values. */
+/** German error texts of the app's Rust side and of Weave-Runtime, with their values. */
 const MESSAGES_EN = [
   ['Bitte zuerst die Adresse des Weave-Servers eintragen.', 'Please enter the address of the Weave server first.'],
   ['Die Anmeldung wurde abgelehnt. Ist NATIVE_LOGIN_ENABLED auf dem Server aktiv?', 'The sign-in was rejected. Is NATIVE_LOGIN_ENABLED active on the server?'],
@@ -113,14 +116,11 @@ const MESSAGES_EN = [
   ['Ungültige Update-Adresse: {}', 'Invalid update address: {}'],
   ['Update-Prüfung fehlgeschlagen: {}', 'Update check failed: {}'],
   ['Fehler', 'Error'],
-  ['Anfrage wird geplant', 'Planning the request'],
-  ['{} wird durchsucht', 'Searching {}'],
-  ['Ergebnisse werden zusammengeführt', 'Combining the results'],
-  ['Antwort wird formuliert', 'Writing the answer'],
-  ['Ich habe dazu keine belegten Informationen gefunden.', 'I found no documented information on this.'],
+  ['Das Sprachmodell ist derzeit nicht erreichbar. Bitte versuche es später erneut.', 'The language model is currently unavailable. Please try again later.'],
+  ['Der n8n-Agentenflow hat eine ungültige Antwort geliefert.', 'The n8n agent flow returned an invalid answer.'],
 ].map(([de, en]) => [new RegExp(`^${de.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replaceAll('{}', '(.+)')}$`, 's'), en]);
 
-/** A message from the Rust side or the server in the UI language; unknown ones stay as they are. */
+/** An error message of the Rust side or the server in the UI language; unknown ones stay as they are. Never for answers. */
 export function tMessage(text) {
   if (!english || typeof text !== 'string') return text;
   for (const [pattern, en] of MESSAGES_EN) {
@@ -131,6 +131,11 @@ export function tMessage(text) {
   }
   return text;
 }
+
+/** The message of a `status` event in the UI language. */
+export const tStatus = (text) => (english && typeof text === 'string' ? progressText(text) : text);
+/** An answer whose fixed replies and notices are in the UI language. */
+export const tAnswer = (text) => (english ? answerText(text) : text);
 
 const PROPS = new Set(['value', 'checked', 'disabled', 'selected', 'hidden', 'required']);
 

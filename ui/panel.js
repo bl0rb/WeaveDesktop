@@ -1,6 +1,6 @@
 // App window (panel.html) and quick overlay (quick.html; tray click or hotkey): ask an agent or search Weave.
-import { english, invoke, Channel, listen, t, tMessage, h, icon, spinner, markdown, wireLinks, nextWeaveMotion, weaveLogo } from './common.js';
-import { answerSpaces, highlightCitations, markCitations, spaceStyle } from './citations.js';
+import { english, invoke, Channel, listen, t, tAnswer, tMessage, tStatus, h, icon, spinner, markdown, wireLinks, nextWeaveMotion, weaveLogo } from './common.js';
+import { answerNotices, answerSpaces, highlightCitations, markCitations, spaceStyle } from './citations.js';
 
 let state = null;
 let loginError = null;
@@ -95,7 +95,7 @@ async function submit(text) {
     switch (event.type) {
       case 'conversation': conversationId = event.id; break;
       case 'trace': answer.options = event.trace?.clarification?.options ?? []; break;
-      case 'status': answer.status = tMessage(event.message); break;
+      case 'status': answer.status = tStatus(event.message); break;
       case 'delta': answer.text += event.text ?? ''; answer.status = null; break;
       case 'sources': answer.sources = event.sources ?? []; answer.notices = event.notices ?? []; break;
       case 'error': answer.error = tMessage(event.detail ?? 'Fehler'); break;
@@ -154,11 +154,12 @@ function sourceLabel(source) {
 // overview, not a quoted passage -- marked so the two are not confused.
 const MEMORY_KIND = { document: 'Zusammenfassung', collection: 'Bereichs-Übersicht' };
 
-/** A source chip; `refs` are the `[N]` it backs -- hovering it marks those passages in `text`. */
-function sourceChip(source, refs, color, text) {
+/** A source chip; `refs` are the `[N]` it backs -- hovering it marks those passages in `text`.
+    `uncited`: it was searched, but the answer does not draw on it. */
+function sourceChip(source, refs, color, text, uncited) {
   const label = sourceLabel(source);
   const kind = MEMORY_KIND[source.memory_kind];
-  const title = kind ? `${t(kind)}: ${label}` : label;
+  const title = [kind ? `${t(kind)}: ${label}` : label, uncited && t('Durchsucht, nicht zitiert')].filter(Boolean).join(' · ');
   const content = [
     refs.length > 0 && h('span', { class: 'source-ref' }, refs.join(',')),
     kind && h('span', { class: 'source-kind' }, t(kind)),
@@ -167,7 +168,7 @@ function sourceChip(source, refs, color, text) {
   const on = () => highlightCitations(text, refs);
   const off = () => highlightCitations(text, []);
   const props = {
-    class: color ? 'source mixed' : 'source', title, style: spaceStyle(color),
+    class: `source${color ? ' mixed' : ''}${uncited ? ' uncited' : ''}`, title, style: spaceStyle(color),
     onmouseenter: on, onmouseleave: off, onfocus: on, onblur: off,
   };
   return source.source_url
@@ -181,7 +182,7 @@ const spaceName = (collection) => collection
 
 function renderAnswer(message) {
   const text = h('div', { class: 'answer-text' });
-  text.innerHTML = markdown(tMessage(message.text));
+  text.innerHTML = markdown(tAnswer(message.text));
   // The answer's knowledge spaces, in order of first appearance: an answer
   // mixing spaces colours its [N] citations, their passages and its sources
   // by space. Only sources with an explicit `ref` resolve a marker (an agent
@@ -202,15 +203,15 @@ function renderAnswer(message) {
   const chips = new Map();
   for (const s of message.sources) {
     const key = s.document_id + (s.page_start ?? '') + (s.memory_kind ?? '');
-    const chip = chips.get(key) ?? chips.set(key, { source: s, refs: [] }).get(key);
+    const chip = chips.get(key) ?? chips.set(key, { source: s, refs: [], uncited: true }).get(key);
+    if (!s.uncited) chip.uncited = false;
     if (typeof s.ref === 'number' && !chip.refs.includes(s.ref)) chip.refs.push(s.ref);
   }
   // Below the answer: which colour is which space (mixed answers), then the
   // flags of its knowledge spaces (e.g. "Nur intern – nicht an Kunden
   // weitergeben"), each with its space's colour when mixed.
-  const notices = spaces.some((s) => s.notice)
-    ? [...new Set(spaces.map((s) => s.notice).filter(Boolean))].map((notice) => [notice, spaces.filter((s) => s.notice === notice)])
-    : (message.notices ?? []).map((notice) => [notice, []]);
+  const notices = [...new Set([...answerNotices(message.sources), ...(message.notices ?? [])])]
+    .map((notice) => [notice, spaces.filter((s) => s.notice === notice)]);
   const dot = (space) => h('span', { class: 'space-dot', style: spaceStyle(space.color), 'aria-hidden': 'true' });
   return h('div', { class: 'msg-answer' },
     message.status && h('div', { class: 'status-line' }, h('span', { class: 'shimmer-text' }, message.status)),
@@ -222,7 +223,7 @@ function renderAnswer(message) {
     message.done && notices.length > 0 && h('div', { class: 'answer-notice', role: 'note', 'aria-label': t('Kennzeichnung der Antwort') },
       notices.map(([notice, noticeSpaces], index) => [index > 0 && ' · ', mixed && noticeSpaces.map(dot), notice])),
     chips.size > 0 && h('div', { class: 'sources', 'aria-label': t('Quellen') },
-      [...chips.values()].map(({ source, refs }) => sourceChip(source, refs, colorOf(source), text))),
+      [...chips.values()].map(({ source, refs, uncited }) => sourceChip(source, refs, uncited ? undefined : colorOf(source), text, uncited))),
     message.error && h('div', { class: 'error-text' }, message.error),
   );
 }

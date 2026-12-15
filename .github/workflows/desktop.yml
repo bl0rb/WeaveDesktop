@@ -69,6 +69,9 @@ jobs:
         working-directory: src-tauri
         run: cargo test --locked
 
+      - name: Test the UI modules
+        run: npm test
+
       # Tag desktop-v1.2.3 -> 1.2.3; otherwise the version in tauri.conf.json.
       # MSI versions must be numeric, so a prerelease suffix is dropped there.
       - name: Resolve version
