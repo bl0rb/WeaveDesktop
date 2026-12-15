@@ -1,5 +1,5 @@
 // Settings window: server, account, hotkey, default agent, autostart. Looks like KeyZapper.
-import { invoke, listen, t, h, icon, spinner } from './common.js';
+import { invoke, listen, t, tMessage, h, icon, spinner } from './common.js';
 
 let state = null;
 let bots = null;
@@ -24,7 +24,7 @@ async function testConnection() {
   check = { checking: true };
   render();
   try { await invoke('test_connection', { serverUrl: form.server_url }); check = { ok: true }; }
-  catch (error) { check = { error: String(error) }; }
+  catch (error) { check = { error: tMessage(String(error)) }; }
   render();
 }
 
@@ -33,14 +33,14 @@ async function save() {
     await invoke('save_settings', { serverUrl: form.server_url, hotkey: form.hotkey, defaultAgent: form.default_agent });
     saveResult = { ok: true };
   } catch (error) {
-    saveResult = { error: String(error) };
+    saveResult = { error: tMessage(String(error)) };
   }
   refresh();
 }
 
 async function signIn() {
   accountError = null;
-  try { await invoke('sign_in'); } catch (error) { accountError = String(error); }
+  try { await invoke('sign_in'); } catch (error) { accountError = tMessage(String(error)); }
   refresh();
 }
 
@@ -52,7 +52,7 @@ async function resolveSetup(accept) {
     await invoke('resolve_setup', { accept });
     if (accept) { form.server_url = state.setup_server; saveResult = { ok: true }; }
   } catch (error) {
-    saveResult = { error: String(error) };
+    saveResult = { error: tMessage(String(error)) };
   }
   await refresh();
   if (accept && !saveResult?.error) testConnection();
@@ -96,7 +96,7 @@ function renderAbout() {
       update.enabled && h('button', { disabled: update.checking || update.installing, onclick: () => invoke('check_for_updates') }, t('Nach Updates suchen')),
       status),
     update.notes && update.available && h('div', { class: 'section-note selectable' }, update.notes),
-    update.error && h('div', { class: 'error-text' }, update.error));
+    update.error && h('div', { class: 'error-text' }, tMessage(update.error)));
 }
 
 function render() {
@@ -157,5 +157,5 @@ function render() {
 
 listen('state-changed', () => refresh());
 listen('update-changed', () => refresh());
-listen('login-result', (event) => { accountError = event.payload ?? null; refresh(); });
+listen('login-result', (event) => { accountError = event.payload ? tMessage(event.payload) : null; refresh(); });
 refresh();

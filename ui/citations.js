@@ -7,11 +7,13 @@ export const SPACE_COLOR_COUNT = 6;
 
 /**
  * The knowledge spaces an answer draws on, in order of first appearance:
- * [{ collection, refs, notice, color }], `color` being the 1-based slot.
+ * [{ collection, refs, notice, color }], `color` being the 1-based slot. An
+ * `uncited` source was searched, not used: it names no space.
  */
 export function answerSpaces(sources) {
   const spaces = new Map();
   for (const source of sources ?? []) {
+    if (source.uncited) continue;
     const key = source.collection ?? null;
     let space = spaces.get(key);
     if (!space) {
@@ -24,6 +26,10 @@ export function answerSpaces(sources) {
   }
   return [...spaces.values()];
 }
+
+/** The distinct notices of an answer's sources, uncited ones included. */
+export const answerNotices = (sources) =>
+  [...new Set((sources ?? []).map((source) => source.notice?.trim()).filter(Boolean))];
 
 /** `--space` for an element coloured by its knowledge space. */
 export const spaceStyle = (color) => (color ? `--space: var(--space-${color})` : null);

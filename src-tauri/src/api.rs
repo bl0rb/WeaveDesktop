@@ -1,5 +1,5 @@
 //! Calls to weave-api with the signed-in session. The session token travels
-//! exactly like the chat UI's: as the `weave_api_session` cookie.
+//! exactly like the chat UI's: as weave-api's session cookie.
 
 use futures_util::StreamExt;
 use reqwest::{Method, RequestBuilder, Response, StatusCode};
@@ -33,6 +33,14 @@ pub fn describe(error: &reqwest::Error) -> String {
     format!("{hint} ({})", chain.last().map(String::as_str).unwrap_or_default())
 }
 
+/// weave-api reads exactly one cookie name: `__Host-weave_api_session` behind
+/// an https public address, `weave_api_session` otherwise (and, before
+/// December 2026, always). Which one depends on the server's version and
+/// configuration, not on the address used here, so both are sent.
+fn session_cookie(token: &str) -> String {
+    format!("__Host-weave_api_session={token}; weave_api_session={token}")
+}
+
 pub struct Weave {
     http: reqwest::Client,
     base: String,
@@ -47,7 +55,7 @@ impl Weave {
     fn request(&self, method: Method, path: &str) -> RequestBuilder {
         self.http
             .request(method, format!("{}{}", self.base, path))
-            .header(reqwest::header::COOKIE, format!("weave_api_session={}", self.token))
+            .header(reqwest::header::COOKIE, session_cookie(&self.token))
     }
 
     async fn checked(response: Result<Response, reqwest::Error>) -> Result<Response, String> {
@@ -147,6 +155,13 @@ mod tests {
     async fn unknown_host_is_reported_as_dns() {
         let error = reqwest::get("https://weave-api.does-not-exist.invalid/health").await.unwrap_err();
         assert!(describe(&error).starts_with("Servername nicht gefunden (DNS)"), "{}", describe(&error));
+    }
+
+    #[test]
+    fn the_session_is_sent_under_both_cookie_names() {
+        let request = Weave::new("https://weave.example", "tok").request(Method::GET, "/v1/me").build().unwrap();
+        assert_eq!(request.url().as_str(), "https://weave.example/v1/me");
+        assert_eq!(request.headers()[reqwest::header::COOKIE], "__Host-weave_api_session=tok; weave_api_session=tok");
     }
 
     #[test]
