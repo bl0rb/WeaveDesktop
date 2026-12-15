@@ -1,5 +1,5 @@
 // App window (panel.html) and quick overlay (quick.html; tray click or hotkey): ask an agent or search Weave.
-import { invoke, Channel, listen, t, h, icon, spinner, markdown, wireLinks, nextWeaveMotion, weaveLogo } from './common.js';
+import { english, invoke, Channel, listen, t, tMessage, h, icon, spinner, markdown, wireLinks, nextWeaveMotion, weaveLogo } from './common.js';
 import { answerSpaces, highlightCitations, markCitations, spaceStyle } from './citations.js';
 
 let state = null;
@@ -52,7 +52,7 @@ async function loadLists() {
     if (!ids.includes(agent)) agent = ids.includes(state.default_agent) ? state.default_agent : ids[0] ?? '';
   } catch (error) {
     bots = null;
-    if (error !== 'unauthorized') loginError = String(error);
+    if (error !== 'unauthorized') loginError = tMessage(String(error));
   }
 }
 
@@ -95,10 +95,10 @@ async function submit(text) {
     switch (event.type) {
       case 'conversation': conversationId = event.id; break;
       case 'trace': answer.options = event.trace?.clarification?.options ?? []; break;
-      case 'status': answer.status = event.message; break;
+      case 'status': answer.status = tMessage(event.message); break;
       case 'delta': answer.text += event.text ?? ''; answer.status = null; break;
       case 'sources': answer.sources = event.sources ?? []; answer.notices = event.notices ?? []; break;
-      case 'error': answer.error = event.detail ?? 'Fehler'; break;
+      case 'error': answer.error = tMessage(event.detail ?? 'Fehler'); break;
       default: break;
     }
     if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; renderMessages(); }); }
@@ -112,7 +112,7 @@ async function submit(text) {
       onEvent: channel,
     });
   } catch (error) {
-    answer.error = error === 'unauthorized' ? t('Sitzung abgelaufen – bitte neu anmelden.') : String(error);
+    answer.error = error === 'unauthorized' ? t('Sitzung abgelaufen – bitte neu anmelden.') : tMessage(String(error));
   }
   if (!answer.text && !answer.error) answer.error = t('Abgebrochen.');
   answer.status = null;
@@ -132,7 +132,7 @@ async function runSearch(query) {
     const response = await invoke('search', { query, collection: collection || null });
     searchView = { query, results: response.results };
   } catch (error) {
-    searchView = { query, error: error === 'unauthorized' ? t('Sitzung abgelaufen – bitte neu anmelden.') : String(error) };
+    searchView = { query, error: error === 'unauthorized' ? t('Sitzung abgelaufen – bitte neu anmelden.') : tMessage(String(error)) };
   }
   syncTrayBusy();
   render();
@@ -181,7 +181,7 @@ const spaceName = (collection) => collection
 
 function renderAnswer(message) {
   const text = h('div', { class: 'answer-text' });
-  text.innerHTML = markdown(message.text);
+  text.innerHTML = markdown(tMessage(message.text));
   // The answer's knowledge spaces, in order of first appearance: an answer
   // mixing spaces colours its [N] citations, their passages and its sources
   // by space. Only sources with an explicit `ref` resolve a marker (an agent
@@ -355,7 +355,7 @@ function renderSignedOut() {
 
 async function signIn() {
   loginError = null;
-  try { await invoke('sign_in'); } catch (error) { loginError = String(error); }
+  try { await invoke('sign_in'); } catch (error) { loginError = tMessage(String(error)); }
   refresh();
 }
 
@@ -495,7 +495,7 @@ document.addEventListener('keydown', (e) => {
 
 listen('state-changed', () => refresh());
 listen('update-changed', () => refresh());
-listen('login-result', (event) => { loginError = event.payload ?? null; if (!loginError) bots = null; refresh(); });
+listen('login-result', (event) => { loginError = event.payload ? tMessage(event.payload) : null; if (!loginError) bots = null; refresh(); });
 // Shown again (tray icon, hotkey): fetch the agent list anew -- a bot added
 // or shared since shows up -- and start fresh after a long time away.
 listen('panel-shown', () => {
@@ -503,4 +503,5 @@ listen('panel-shown', () => {
   lastActive = Date.now();
   refresh(true);
 });
+invoke('set_language', { english }).catch(() => {});
 refresh();

@@ -67,6 +67,10 @@ struct AppState {
     quick_moved: AtomicBool,
     updates: Updates,
     update_menu_item: Mutex<Option<MenuItem<Wry>>>,
+    /// The tray entries with their German and English text (`set_language`).
+    menu_items: Mutex<Vec<(MenuItem<Wry>, &'static str, &'static str)>>,
+    /// The UI language the webview uses (`navigator.language`); German until it reports.
+    english: AtomicBool,
     /// A server address proposed by a `weave://setup` link, waiting for the
     /// user's confirmation in the settings window (see `deeplink`).
     setup_server: Mutex<Option<String>>,
@@ -363,6 +367,11 @@ async fn run_sign_in(app: &AppHandle, server: &str) -> Result<(), String> {
     }
     let body: Value = response.json().await.map_err(|e| e.to_string())?;
     let token = body.get("session_token").and_then(Value::as_str).ok_or("Ungültige Antwort von Weave")?;
+    // Without this check a rejected session would only show the sign-in
+    // screen again, with no reason given.
+    if matches!(Weave::new(server, token).me().await, Err(error) if error == UNAUTHORIZED) {
+        return Err("Der Server hat die neue Sitzung nicht angenommen. Bitte Weave aktualisieren oder die IT informieren.".into());
+    }
 
     if let Some(entry) = keyring_entry(server) {
         let _ = entry.set_password(token);
@@ -480,14 +489,31 @@ async fn run_update_check(app: &AppHandle) {
 /// The tray entry offers the install once a newer version is known.
 fn refresh_update_menu(app: &AppHandle) {
     let state = app.state::<AppState>();
-    let text = match state.updates.available_version() {
-        Some(version) => format!("Update auf {version} installieren …"),
-        None => "Nach Updates suchen …".to_string(),
+    let english = state.english.load(Ordering::Relaxed);
+    let text = match (state.updates.available_version(), english) {
+        (Some(version), false) => format!("Update auf {version} installieren …"),
+        (Some(version), true) => format!("Install update to {version} …"),
+        (None, false) => "Nach Updates suchen …".to_string(),
+        (None, true) => "Check for updates …".to_string(),
     };
     let item = state.update_menu_item.lock().unwrap().clone();
     if let Some(item) = item {
         let _ = item.set_text(text);
     }
+}
+
+/// The windows follow the browser language; the tray menu is native and is
+/// told which one that is.
+#[tauri::command]
+fn set_language(app: AppHandle, state: State<'_, AppState>, english: bool) {
+    if state.english.swap(english, Ordering::Relaxed) == english {
+        return;
+    }
+    let items = state.menu_items.lock().unwrap().clone();
+    for (item, de, en) in items {
+        let _ = item.set_text(if english { en } else { de });
+    }
+    refresh_update_menu(&app);
 }
 
 #[tauri::command]
@@ -797,20 +823,30 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let state = app.state::<AppState>();
     let version = MenuItem::with_id(app, "version", format!("Weave {}", app.package_info().version), false, None::<&str>)?;
     let update_item = MenuItem::with_id(app, "update", "Nach Updates suchen …", state.updates_enabled(), None::<&str>)?;
+    let ask = MenuItem::with_id(app, "ask", "Weave fragen …", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Weave öffnen", true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "settings", "Einstellungen …", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Weave beenden", true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
         &[
-            &MenuItem::with_id(app, "ask", "Weave fragen …", true, None::<&str>)?,
-            &MenuItem::with_id(app, "open", "Weave öffnen", true, None::<&str>)?,
-            &MenuItem::with_id(app, "settings", "Einstellungen …", true, None::<&str>)?,
+            &ask,
+            &open,
+            &settings,
             &PredefinedMenuItem::separator(app)?,
             &version,
             &update_item,
             &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "quit", "Weave beenden", true, None::<&str>)?,
+            &quit,
         ],
     )?;
     *state.update_menu_item.lock().unwrap() = Some(update_item);
+    *state.menu_items.lock().unwrap() = vec![
+        (ask, "Weave fragen …", "Ask Weave …"),
+        (open, "Weave öffnen", "Open Weave"),
+        (settings, "Einstellungen …", "Settings …"),
+        (quit, "Weave beenden", "Quit Weave"),
+    ];
     // macOS: a monochrome template glyph, 36 px = the menu bar's 18 pt @2x,
     // tinted by the system. Windows has no template icons; a black glyph would
     // vanish on a dark taskbar, so it gets the coloured app icon.
@@ -908,6 +944,8 @@ fn main() {
                 quick_moved: AtomicBool::new(false),
                 updates: Updates::default(),
                 update_menu_item: Mutex::new(None),
+                menu_items: Mutex::new(Vec::new()),
+                english: AtomicBool::new(false),
                 tray_busy: AtomicBool::new(false),
                 setup_server: Mutex::new(None),
             });
@@ -997,6 +1035,7 @@ fn main() {
             ask,
             stop_answer,
             set_busy,
+            set_language,
             open_url,
             open_settings,
             hide_panel,

@@ -88,6 +88,50 @@ export function t(key, ...args) {
   return text.replace(/%@/g, () => (i < args.length ? String(args[i++]) : '%@'));
 }
 
+/** German texts of the app's Rust side and of Weave-Runtime, with their values. */
+const MESSAGES_EN = [
+  ['Bitte zuerst die Adresse des Weave-Servers eintragen.', 'Please enter the address of the Weave server first.'],
+  ['Die Anmeldung wurde abgelehnt. Ist NATIVE_LOGIN_ENABLED auf dem Server aktiv?', 'The sign-in was rejected. Is NATIVE_LOGIN_ENABLED active on the server?'],
+  ['Der Server hat die neue Sitzung nicht angenommen. Bitte Weave aktualisieren oder die IT informieren.', 'The server did not accept the new session. Please update Weave or tell your IT.'],
+  ['Ungültige Antwort von Weave', 'Invalid answer from Weave'],
+  ['Auf diesem Weave-Server ist keine SSO-Anmeldung eingerichtet.', 'SSO sign-in is not set up on this Weave server.'],
+  ['Die Anmeldung wurde nicht innerhalb von 5 Minuten abgeschlossen.', 'The sign-in was not completed within 5 minutes.'],
+  ['Die Server-Adresse ist von der IT vorgegeben.', 'The server address is managed by IT.'],
+  ['Die Adresse muss mit https:// beginnen (http:// nur für localhost).', 'The address must start with https:// (http:// only for localhost).'],
+  ['Der Server antwortet mit HTTP {}.', 'The server answers with HTTP {}.'],
+  ['Weave meldet HTTP {}', 'Weave reports HTTP {}'],
+  ['Servername nicht gefunden (DNS). Stimmt die Adresse, und sind Sie im Firmennetz bzw. VPN? ({})', 'Server name not found (DNS). Is the address correct, and are you on the company network or VPN? ({})'],
+  ['Dem Zertifikat des Servers wird nicht vertraut. ({})', "The server's certificate is not trusted. ({})"],
+  ['Keine Antwort vom Server (Zeitüberschreitung). ({})', 'No answer from the server (timeout). ({})'],
+  ['Keine Verbindung zum Server. ({})', 'No connection to the server. ({})'],
+  ['Netzwerkfehler. ({})', 'Network error. ({})'],
+  ['Tastenkürzel „{}“ lässt sich nicht verwenden: {}', 'The hotkey “{}” cannot be used: {}'],
+  ['Autostart konnte nicht geändert werden.', 'The start at login could not be changed.'],
+  ['Nur http(s)-Links', 'Only http(s) links'],
+  ['Kein Update verfügbar.', 'No update available.'],
+  ['Installation fehlgeschlagen: {}', 'Installation failed: {}'],
+  ['Ungültige Update-Adresse: {}', 'Invalid update address: {}'],
+  ['Update-Prüfung fehlgeschlagen: {}', 'Update check failed: {}'],
+  ['Fehler', 'Error'],
+  ['Anfrage wird geplant', 'Planning the request'],
+  ['{} wird durchsucht', 'Searching {}'],
+  ['Ergebnisse werden zusammengeführt', 'Combining the results'],
+  ['Antwort wird formuliert', 'Writing the answer'],
+  ['Ich habe dazu keine belegten Informationen gefunden.', 'I found no documented information on this.'],
+].map(([de, en]) => [new RegExp(`^${de.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replaceAll('{}', '(.+)')}$`, 's'), en]);
+
+/** A message from the Rust side or the server in the UI language; unknown ones stay as they are. */
+export function tMessage(text) {
+  if (!english || typeof text !== 'string') return text;
+  for (const [pattern, en] of MESSAGES_EN) {
+    const match = pattern.exec(text);
+    if (!match) continue;
+    let i = 1;
+    return en.replace(/\{\}/g, () => match[i++]);
+  }
+  return text;
+}
+
 const PROPS = new Set(['value', 'checked', 'disabled', 'selected', 'hidden', 'required']);
 
 export function h(tag, props, ...children) {
