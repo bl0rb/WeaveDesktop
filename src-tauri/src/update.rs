@@ -108,3 +108,42 @@ async fn find_update<R: Runtime>(app: &AppHandle<R>, feed: Option<&str>) -> Resu
     let updater = builder.build().map_err(|e| e.to_string())?;
     updater.check().await.map_err(|e| format!("Update-Prüfung fehlgeschlagen: {e}"))
 }
+
+#[cfg(test)]
+mod tests {
+    /// Regression test for GHSA-m665-v7pm-7grj: `zip` before 9.0.5 is
+    /// vulnerable. It only enters through tauri-plugin-updater, so the
+    /// lockfile must not fall back to an older version.
+    #[test]
+    fn lockfile_has_no_vulnerable_zip() {
+        const LOCKFILE: &str = include_str!("../Cargo.lock");
+        const MINIMUM: (u64, u64, u64) = (9, 0, 5);
+
+        let mut name: Option<&str> = None;
+        let mut zip_versions = Vec::new();
+        for line in LOCKFILE.lines().chain(std::iter::once("[[package]]")) {
+            if line == "[[package]]" {
+                name = None;
+            } else if let Some(value) = line.strip_prefix("name = ") {
+                name = Some(value.trim_matches('"'));
+            } else if let Some(value) = line.strip_prefix("version = ") {
+                if name == Some("zip") {
+                    zip_versions.push(value.trim_matches('"'));
+                }
+            }
+        }
+
+        for version in zip_versions {
+            let mut parts = version.split(['.', '-', '+']).map(|part| {
+                part.parse::<u64>()
+                    .unwrap_or_else(|_| panic!("unlesbare zip-Version {version}"))
+            });
+            let parsed = (
+                parts.next().unwrap_or(0),
+                parts.next().unwrap_or(0),
+                parts.next().unwrap_or(0),
+            );
+            assert!(parsed >= MINIMUM, "zip {version} in Cargo.lock ist verwundbar (GHSA-m665-v7pm-7grj), erwartet >= 9.0.5");
+        }
+    }
+}
