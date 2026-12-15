@@ -11,7 +11,7 @@ test('progress lines are translated, with the agent\'s name', () => {
 });
 
 test('a generated answer is never translated', () => {
-  for (const answer of ['Es gibt zwei Schritte.\n\n1. Das Archiv wird durchsucht', 'Das Archiv wird durchsucht', 'Der Umzug ist abgeschlossen', 'Fehler']) {
+  for (const answer of ['Es gibt zwei Schritte.\n\n1. Das Archiv wird durchsucht', 'Das Archiv wird durchsucht', 'Der Umzug ist abgeschlossen', 'Fehler', 'constructor']) {
     assert.equal(answerText(answer), answer);
   }
 });

@@ -2,6 +2,9 @@
 // same rules as the web chat (services/chat/src/lib/server-texts.ts).
 // Generated answers, texts an admin configured and names stay as they are.
 
+// Not `map[key]`: an answer can be "constructor".
+const own = (map, key) => (Object.hasOwn(map, key) ? map[key] : undefined);
+
 /** Replies that are a whole answer. */
 const REPLIES = {
   'Ich habe dazu keine belegten Informationen gefunden.': 'I found no documented information on this.',
@@ -45,11 +48,11 @@ const replaceAll = (text, pairs) => pairs.reduce((value, [pattern, target]) => v
 export function answerText(text) {
   const notSearched = NOT_SEARCHED.exec(text);
   const reply = notSearched ? text.slice(0, notSearched.index) : text;
-  const translated = REPLIES[reply.trim()]
+  const translated = own(REPLIES, reply.trim())
     ?? replaceAll(reply.replace(WHICH_DOCUMENT, 'Your question matches several documents: $1. Which one do you mean?'), NOTICES);
   if (!notSearched) return translated;
   return `${translated}${notSearched[1]}Not searched because no LLM access is approved: ${notSearched[2]}. Owners can enter their own access in the portal or request the global one.`;
 }
 
 /** The message of a `status` event in English. */
-export const progressText = (text) => PROGRESS[text] ?? replaceAll(text, AGENT_PROGRESS);
+export const progressText = (text) => own(PROGRESS, text) ?? replaceAll(text, AGENT_PROGRESS);
