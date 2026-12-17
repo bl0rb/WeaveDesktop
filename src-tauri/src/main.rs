@@ -257,8 +257,7 @@ fn set_tray_frame(app: &AppHandle, bytes: &'static [u8]) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         if let (Some(tray), Ok(image)) = (handle.tray_by_id("weave"), Image::from_bytes(bytes)) {
-            let _ = tray.set_icon(Some(image));
-            let _ = tray.set_icon_as_template(true);
+            let _ = tray.set_icon_templated(Some(image));
         }
     });
 }
@@ -854,9 +853,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let icon = Image::from_bytes(include_bytes!("../icons/tray.png"))?;
     #[cfg(not(target_os = "macos"))]
     let icon = Image::from_bytes(include_bytes!("../icons/32x32.png"))?;
-    let builder = TrayIconBuilder::with_id("weave")
-        .icon(icon)
-        .icon_as_template(cfg!(target_os = "macos"));
+    let builder = TrayIconBuilder::with_id("weave").icon_templated(icon);
     // No tooltip on macOS: tray-icon covers the status-bar button with its own
     // view that takes the mouse events, so AppKit never sees the pointer leave
     // the button and the tooltip stays on screen.

@@ -1,4 +1,5 @@
-//! Regression guard for Dependabot alert #3: `zip` < 9.0.0 must not be in Cargo.lock.
+//! Regression guards for Dependabot alerts: `zip` < 9.0.0 (alert #3) and
+//! `glib` < 0.20.0 (alert #1) must not be in Cargo.lock.
 
 const CARGO_LOCK: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.lock"));
 
@@ -37,6 +38,20 @@ fn zip_ist_mindestens_version_9() {
         assert!(
             major >= 9,
             "Cargo.lock enthält zip {version}; erforderlich ist >= 9.0.0 (Dependabot-Alert #3)"
+        );
+    }
+}
+
+#[test]
+fn glib_ist_mindestens_version_0_20() {
+    for version in locked_versions(CARGO_LOCK, "glib") {
+        let mut parts = version.split('.').map(|p| p.parse::<u64>().ok());
+        let (Some(Some(major)), Some(Some(minor))) = (parts.next(), parts.next()) else {
+            panic!("unparsable glib version {version:?}");
+        };
+        assert!(
+            (major, minor) >= (0, 20),
+            "Cargo.lock enthält glib {version}; erforderlich ist >= 0.20.0 (Dependabot-Alert #1)"
         );
     }
 }
